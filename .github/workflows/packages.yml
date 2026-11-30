@@ -401,7 +401,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select((.draft | not) and any(.assets[]; .name | endswith("_all.deb")))][0].tag_name')
+          version=$(python3 packaging/build.py version)
+          # On a pull request whose version hasn't been bumped yet, skip the already-published release of the same
+          # version: install-update refuses a package that isn't newer than the installed one.
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select((.draft | not) and .tag_name != \"v$version\" and any(.assets[]; .name | endswith(\"_all.deb\")))][0].tag_name")
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "*_all.deb" --pattern "*.noarch.rpm" --dir "$RUNNER_TEMP/last"
           echo "Updating from $tag"
       - name: Install the last release, update it to this one with its own updater, run it
