@@ -355,7 +355,7 @@ def _look(url: str, timeout: float) -> bool:
     try:
         with socket.create_connection((parts.hostname or "localhost", parts.port or (443 if parts.scheme == "https" else 80)), timeout):
             ok = True
-    except OSError:
+    except OSError:  # unreachable or refused; ok stays False
         pass
     _reachable[url] = (time.monotonic(), ok)
     return ok
@@ -713,7 +713,7 @@ def check_url(url: str) -> None:
     local = host == "localhost"  # not *.localhost: only some resolvers keep those on this computer
     try:
         local = local or ipaddress.ip_address(host).is_loopback
-    except ValueError:
+    except ValueError:  # a hostname rather than an IP address literal
         pass
     if parts.scheme != "http" or not local:
         raise BrainError(_("{url} isn't HTTPS; only a server on this computer may use plain HTTP").format(url=url))
@@ -1345,6 +1345,15 @@ _tidied = False
 _tidying: threading.Thread | None = None  # the start-up tidy (remove_stale_folders), while it runs
 
 
+def _start_tidy() -> None:
+    global _tidied, _tidying
+    _tidied = True
+    # On a thread of its own: the temp folder can hold tens of thousands of entries, and listing them on the
+    # screen's thread would hold up the chatmon's first moments.
+    _tidying = threading.Thread(target=remove_stale_folders, name="chatmon-tidy", daemon=True)
+    _tidying.start()
+
+
 def remove_stale_folders(root: Path | None = None) -> int:
     """Remove the folders a Chatmon stopped mid-question left in the temp folder (with the question in them,
     attached text and all); a running Chatmon's are kept. How many went."""
@@ -1377,7 +1386,9 @@ def remove_stale_folders(root: Path | None = None) -> int:
 def _alive(pid: int) -> bool:
     if sys.platform == "win32":
         import ctypes
-        from ctypes import wintypes
+        import ctypes.wintypes
+
+        wintypes = ctypes.wintypes
 
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -1441,7 +1452,9 @@ def _end_tree(root: int) -> int:
     if sys.platform != "win32":  # Windows' alone: elsewhere _stop kills the brain itself
         return 0
     import ctypes
-    from ctypes import wintypes
+    import ctypes.wintypes
+
+    wintypes = ctypes.wintypes
 
     class Entry(ctypes.Structure):  # PROCESSENTRY32W
         _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
@@ -1528,13 +1541,8 @@ class Asker(QObject):
 
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)  # type: ignore[arg-type]  # PyQt6 6.12.1's stubs type QObject's parent as Self, this class
-        global _tidied, _tidying
         if not _tidied:  # once, as Chatmon starts: what a Chatmon that was stopped mid-question left behind
-            _tidied = True
-            # On a thread of its own: the temp folder can hold tens of thousands of entries, and listing them on the
-            # screen's thread would hold up the chatmon's first moments.
-            _tidying = threading.Thread(target=remove_stale_folders, name="chatmon-tidy", daemon=True)
-            _tidying.start()
+            _start_tidy()
         self._nam = QNetworkAccessManager(self)
         self._proc: QProcess | None = None
         self._reply: QNetworkReply | None = None
@@ -1605,7 +1613,7 @@ class Asker(QObject):
             for signal in (proc.finished, proc.errorOccurred, proc.readyReadStandardOutput, proc.readyReadStandardError):
                 try:
                     signal.disconnect()
-                except TypeError:
+                except TypeError:  # already disconnected
                     pass
             leftovers = [p for p in (self._output_file, self._prompt_file, self._dir) if p is not None]
             self._output_file = self._prompt_file = self._dir = None
@@ -1625,7 +1633,7 @@ class Asker(QObject):
             for signal in (reply.finished, reply.readyRead):
                 try:
                     signal.disconnect()
-                except TypeError:
+                except TypeError:  # already disconnected
                     pass
             reply.abort()
             reply.deleteLater()

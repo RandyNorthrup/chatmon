@@ -158,7 +158,7 @@ def lib():
         function.restype, function.argtypes = restype, argtypes
     dbus.dbus_threads_init_default()
     _lib = dbus
-    return dbus
+    return _lib
 
 
 def _text(raw: bytes | None) -> str:

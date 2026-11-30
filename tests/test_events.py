@@ -304,6 +304,12 @@ def test_only_one_chatmon_holds_the_lock(tmp_path, monkeypatch):
         holder.stdout.close()
     monkeypatch.setattr(appmod, "_instance_lock", None)
     assert appmod._hold_instance_lock(lock) is True and appmod._instance_lock is not None
+    first = appmod._instance_lock
+    second_lock = str(tmp_path / "chatmon-second.sock.lock")
+    assert appmod._hold_instance_lock(second_lock) is True and appmod._instance_lock is not None
+    assert appmod._instance_lock != first
+    with pytest.raises(OSError):
+        os.fstat(first)
     os.close(appmod._instance_lock)
 
 

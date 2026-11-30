@@ -443,7 +443,7 @@ class Desk(QObject):
             if not hasattr(changed, "connect"):  # PyQt6 6.11's method
                 return
             changed.connect(self.settings_changed)
-        except (AttributeError, ImportError, RuntimeError, TypeError):
+        except (AttributeError, ImportError, RuntimeError, TypeError):  # older Qt without contrastPreferenceChanged, or no GUI app yet
             pass
 
     def windows_setting_changed(self, action: int) -> None:

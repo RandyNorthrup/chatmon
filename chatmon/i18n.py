@@ -149,7 +149,9 @@ def _windows() -> list[str]:
     if sys.platform != "win32":
         return []
     import ctypes
-    from ctypes import wintypes
+    import ctypes.wintypes
+
+    wintypes = ctypes.wintypes
 
     mui_language_name = 0x8
     count, size = wintypes.ULONG(0), wintypes.ULONG(0)
@@ -251,10 +253,17 @@ def qt_translator(qtcore: Any, code: str, folders: Iterable[str]) -> Any:
     return None
 
 
+def _clear_qt_state() -> None:
+    """Clear the kept Qt translator and saved locale after reset has restored them."""
+    global _qt_translator, _default_before
+    _qt_translator = None
+    _default_before = None
+
+
 def reset() -> None:
     """Back to English, as before `setup`: Qt's translation taken out, Qt's default locale as it was, and
     `localefmt` and the offline phrases following the system again."""
-    global _catalog, _language, _qt_translator, _default_before
+    global _catalog, _language
     _catalog, _language = gettext.NullTranslations(), SOURCE
     localefmt.follow(None)
     qtcore = sys.modules.get("PyQt6.QtCore")
@@ -263,10 +272,9 @@ def reset() -> None:
     app = qtcore.QCoreApplication.instance()
     if _qt_translator is not None and app is not None:
         app.removeTranslator(_qt_translator)
-    _qt_translator = None
     if _default_before is not None:
         qtcore.QLocale.setDefault(_default_before)
-        _default_before = None
+    _clear_qt_state()
 
 
 # -- reading a .po file

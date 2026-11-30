@@ -118,7 +118,7 @@ def _merge(old: Path, new: Path) -> None:
                     try:
                         os.replace(item, target)
                         continue
-                    except OSError:
+                    except OSError:  # cross-device or busy: fall through to merging file by file
                         pass
                 _merge(item, target)
                 continue
@@ -286,7 +286,7 @@ def login_environment(timeout: float = 4.0) -> list[str]:
             if proc is not None:
                 try:
                     os.killpg(proc.pid, 9)
-                except OSError:
+                except OSError:  # the shell's process group has already exited
                     pass
                 proc.wait()
                 if proc.stdout is not None:  # communicate() closes it only when it gets to the end

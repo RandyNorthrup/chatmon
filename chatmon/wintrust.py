@@ -15,10 +15,12 @@ https://learn.microsoft.com/en-us/windows/win32/api/wintrust/nf-wintrust-wthelpe
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import sys
-from ctypes import wintypes
 from pathlib import Path
 from typing import Any
+
+wintypes = ctypes.wintypes
 
 
 class GUID(ctypes.Structure):

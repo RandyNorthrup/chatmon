@@ -473,7 +473,7 @@ def render(plan: Plan) -> str:
     if found:
         lines += moving(plan)
     lines += ["", "_packaging/pins.py wrote this; .github/workflows/pins.yml runs it every week and keeps one issue with "
-              "its report while something can move._"]
+              + "its report while something can move._"]
     return "\n".join(lines) + "\n"
 
 
@@ -491,10 +491,10 @@ def moving(plan: Plan) -> list[str]:
             "Run this from the repository's root, then review the diff and commit it:", "",
             "```sh", f"python packaging/pins.py --apply --cutoff {plan.cutoff}", "```", "",
             "That moves each pin above in packaging/requirements*.in (and pyproject.toml's dev extra), then locks each list "
-            "again in packaging/ with the command at the top of its .txt, the cutoff set:", "",
+            + "again in packaging/ with the command at the top of its .txt, the cutoff set:", "",
             "```sh", "cd packaging", *commands, "```", "",
             "Run by hand after moving the pins, these commands move only what the new pins need; --apply first hands uv "
-            "the versions above, so it locks exactly this report."]
+            + "the versions above, so it locks exactly this report."]
 
 
 # -- moving them

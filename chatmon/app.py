@@ -3347,10 +3347,14 @@ def _find_fonts(app: QApplication) -> None:
 _instance_lock: int | None = None  # the lock this Chatmon holds while it runs (Linux, macOS)
 
 
+def _set_instance_lock(fd: int) -> None:
+    global _instance_lock
+    _instance_lock = fd
+
+
 def _hold_instance_lock(path: str) -> bool:
     """Take the lock that says this is the Chatmon here, for as long as it runs; False if another has it. Linux and
     macOS: Windows' pipe has its own guard (open_server)."""
-    global _instance_lock
     if sys.platform == "win32":
         return True
     import fcntl
@@ -3373,7 +3377,10 @@ def _hold_instance_lock(path: str) -> bool:
             return False
         logger.debug("couldn't take the lock %s, so going on without it: %s", path, exc)
         return True
-    _instance_lock = fd
+    previous = _instance_lock
+    _set_instance_lock(fd)
+    if previous is not None:
+        os.close(previous)
     return True
 
 

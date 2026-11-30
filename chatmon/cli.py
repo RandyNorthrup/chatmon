@@ -88,7 +88,6 @@ def main(argv: list[str] | None = None) -> int:
 def _language_setting() -> str | None:
     """The language chosen in Settings (kept in the state file) or the settings file, read without writing either;
     None follows the system's."""
-    import json
     import tomllib
 
     try:

@@ -12,14 +12,16 @@ https://learn.microsoft.com/en-us/windows/win32/api/winstring/nf-winstring-windo
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import logging
 import sys
 import threading
 import time
 import uuid
 from collections.abc import Callable
-from ctypes import wintypes
 from typing import ClassVar
+
+wintypes = ctypes.wintypes
 
 logger = logging.getLogger(__name__)
 

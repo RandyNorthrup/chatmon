@@ -426,10 +426,12 @@ class Updater(QObject):
         self._reply = None
         reply.deleteLater()
         if reply.error() != QNetworkReply.NetworkError.NoError:
-            return self._fail(_("couldn't reach GitHub ({error})").format(error=reply.errorString()))
+            self._fail(_("couldn't reach GitHub ({error})").format(error=reply.errorString()))
+            return
         raw = reply.readAll().data()
         if len(raw) > MAX_REPLY:
-            return self._fail(_("GitHub's answer was far bigger than it should be"))
+            self._fail(_("GitHub's answer was far bigger than it should be"))
+            return
         then(raw)
 
     def _latest(self, raw: bytes) -> None:
@@ -438,7 +440,8 @@ class Updater(QObject):
         except (ValueError, RecursionError):
             release = None
         if release is None:
-            return self._fail(_("GitHub's answer about the latest release wasn't readable"))
+            self._fail(_("GitHub's answer about the latest release wasn't readable"))
+            return
         if not newer(release.version):
             self.busy = False
             self.up_to_date.emit()
@@ -447,14 +450,16 @@ class Updater(QObject):
         kind = self.kind or MANUAL  # known by now: check() learns it before asking GitHub
         name = asset_name(kind, release.version)
         if name is None or name not in release.assets or not {SUMS, SUMS_SIG} <= set(release.assets) or installer_command(kind, folder() / name) is None:
-            return self._only_tell(how_to_update(kind, release.version))
+            self._only_tell(how_to_update(kind, release.version))
+            return
         done = folder() / name
         if self.ready == done and self._expected and all(p.exists() for p in (done, *sums_for(done))):
             self.busy = False
             self.available.emit(release)
             return
         if not self._by_hand and metered():
-            return self._only_tell(_("You're on a metered connection, so I haven't downloaded it. **Check for updates now** in my menu downloads it anyway."), metered=True)
+            self._only_tell(_("You're on a metered connection, so I haven't downloaded it. **Check for updates now** in my menu downloads it anyway."), metered=True)
+            return
         self._get(release.assets[SUMS_SIG], lambda sig: self._get(release.assets[SUMS], lambda text: self._sums(text, sig, name, release.assets[name])))
 
     def _only_tell(self, how: str, metered: bool = False) -> None:
@@ -473,10 +478,12 @@ class Updater(QObject):
         """The signed list and its signature are in: check them, then download `name` from `url`."""
         sums = signed_sums(text, signature)
         if sums is None:
-            return self._fail(_("its list of checksums isn't signed with Chatmon's release key"))
+            self._fail(_("its list of checksums isn't signed with Chatmon's release key"))
+            return
         expected = sums.get(name)
         if expected is None:
-            return self._fail(_("the release's signed list has no checksum for {file}").format(file=name))
+            self._fail(_("the release's signed list has no checksum for {file}").format(file=name))
+            return
         self._signed = (text, signature)
         part = folder() / (name + ".part")
         try:
@@ -487,7 +494,8 @@ class Updater(QObject):
                     shutil.rmtree(old, ignore_errors=True)
             self._file = open(part, "wb")
         except OSError as exc:
-            return self._fail(_("couldn't save the download ({error})").format(error=exc.strerror or exc))
+            self._fail(_("couldn't save the download ({error})").format(error=exc.strerror or exc))
+            return
         self._got = 0
         reply = self._nam.get(self._request(url))
         self._reply = reply
@@ -519,7 +527,8 @@ class Updater(QObject):
         url = reply.url().toString()
         if reply.error() != QNetworkReply.NetworkError.NoError or self._got > MAX_DOWNLOAD or not url.startswith(SECURE):
             part.unlink(missing_ok=True)
-            return self._fail(_("the download didn't finish ({error})").format(error=reply.errorString()))
+            self._fail(_("the download didn't finish ({error})").format(error=reply.errorString()))
+            return
         kind = self.kind or MANUAL  # known by now, as in _latest
         self._background.run(lambda: verify(part, expected, kind), lambda why: self._verified(why, part, folder() / name, expected))
 
@@ -531,14 +540,16 @@ class Updater(QObject):
             return
         if why is not None:
             part.unlink(missing_ok=True)
-            return self._fail(str(why) if not isinstance(why, Exception) else _("couldn't check the download ({error})").format(error=why))
+            self._fail(str(why) if not isinstance(why, Exception) else _("couldn't check the download ({error})").format(error=why))
+            return
         try:
             for path, data in zip(sums_for(done), self._signed, strict=True):
                 path.write_bytes(data)
             os.replace(part, done)
         except OSError as exc:
             part.unlink(missing_ok=True)
-            return self._fail(_("couldn't keep the download ({error})").format(error=exc.strerror or exc))
+            self._fail(_("couldn't keep the download ({error})").format(error=exc.strerror or exc))
+            return
         self.ready, self._expected = done, expected
         self.busy = False
         self.available.emit(self.release)
@@ -549,10 +560,12 @@ class Updater(QObject):
         """Install the verified download. Windows' installer takes over (it asks Chatmon to quit when it's
         ready, and starts it again); elsewhere the system asks for your password, then Chatmon starts again."""
         if self.ready is None or self.release is None or not self.ready.exists() or self.busy:
-            return self._failed(NOT_READY, _("There's no update ready to install."))
+            self._failed(NOT_READY, _("There's no update ready to install."))
+            return
         kind = self.kind or MANUAL  # known: a download is ready
         if installer_command(kind, self.ready) is None:
-            return self._failed(NOT_READY, _("This Chatmon can't install updates itself."))
+            self._failed(NOT_READY, _("This Chatmon can't install updates itself."))
+            return
         self.busy = True
         # Checked again, just before: it may have waited days for you to say yes.
         ready, expected = self.ready, self._expected
@@ -561,7 +574,8 @@ class Updater(QObject):
     def _install_checked(self, prepared) -> None:
         if isinstance(prepared, TryLater):  # not known bad: kept, to try again
             self.busy = False
-            return self._failed(INSTALL_FAILED, _("The update wasn't installed yet: {why}. Try again once you're online.").format(why=prepared))
+            self._failed(INSTALL_FAILED, _("The update wasn't installed yet: {why}. Try again once you're online.").format(why=prepared))
+            return
         if not isinstance(prepared, Prepared):
             self.busy = False
             if isinstance(prepared, Exception):
@@ -570,11 +584,13 @@ class Updater(QObject):
                 self.ready.unlink(missing_ok=True)
             self.ready = None
             why = prepared if not isinstance(prepared, Exception) else _("it could not be checked")
-            return self._failed(INSTALL_FAILED, _("The update wasn't installed: {why}.").format(why=why))
+            self._failed(INSTALL_FAILED, _("The update wasn't installed: {why}.").format(why=why))
+            return
         command = installer_command(self.kind or MANUAL, prepared.path)
         if command is None:  # install() found one a moment ago: gone since (pipx uninstalled meanwhile, say)
             self.busy = False
-            return self._failed(NOT_READY, _("This Chatmon can't install updates itself."))
+            self._failed(NOT_READY, _("This Chatmon can't install updates itself."))
+            return
         program, args, env = command
         if self.kind == WINDOWS:
             # Chatmon stays: the installer asks it to quit (`chatmon quit`) once it's going ahead, and starts it
@@ -587,7 +603,8 @@ class Updater(QObject):
                 wintrust.release(self._held.hold)  # a copy from an install that was turned down
             self._held = prepared
             if not QProcess.startDetached(program, args, str(prepared.path.parent))[0]:
-                return self._failed(INSTALL_FAILED, _("The update wasn't installed: its installer couldn't start."))
+                self._failed(INSTALL_FAILED, _("The update wasn't installed: its installer couldn't start."))
+                return
             self.handed_over.emit()
             return
         proc = QProcess(self)
@@ -616,20 +633,24 @@ class Updater(QObject):
         ready = self.ready  # always there: install() had it
         if code != 0:
             if self.kind in (DEB, RPM) and code == 126:  # pkexec: the password prompt was dismissed
-                return self._failed(INSTALL_FAILED, _("The update wasn't installed: the password prompt was closed."))
+                self._failed(INSTALL_FAILED, _("The update wasn't installed: the password prompt was closed."))
+                return
             if self.kind in (DEB, RPM) and code == 127 and ready is not None:  # pkexec: no prompt to ask with, or not allowed
                 command = f"sudo {shlex.join([HELPER, str(ready), *map(str, sums_for(ready))])}"
-                return self._failed(
+                self._failed(
                     INSTALL_FAILED,
                     _("The update wasn't installed: there's no password prompt running to ask you (a polkit agent). "
                       "In a terminal: `{command}`").format(command=command)
                 )
+                return
             detail = err.splitlines()[-1] if err else _("exit code {code}").format(code=code)
             # Root's own check (releasecheck.py, which loads nothing it needn't, translations included) said why,
             # in an English sentence that starts so.
             if detail.startswith("The update wasn't installed"):
-                return self._failed(INSTALL_FAILED, detail)
-            return self._failed(INSTALL_FAILED, _("The update wasn't installed ({detail}).").format(detail=detail))
+                self._failed(INSTALL_FAILED, detail)
+                return
+            self._failed(INSTALL_FAILED, _("The update wasn't installed ({detail}).").format(detail=detail))
+            return
         relaunch = relaunch_command(self.kind or MANUAL)
         if relaunch is not None:
             QProcess.startDetached(*relaunch)
