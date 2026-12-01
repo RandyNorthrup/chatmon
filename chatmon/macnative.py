@@ -556,7 +556,7 @@ def keep_time(reason: str) -> bool:
         logger.debug("macOS didn't begin the activity that holds off App Nap")
         return False
     _activity = rt.obj(token, rt.sel("retain"))  # kept: the activity lasts until its token is ended, or Chatmon quits
-    return True
+    return bool(_activity)
 
 
 class _Observers:

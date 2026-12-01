@@ -238,7 +238,7 @@ class Hosted(QObject):
         for child in self._rewired:
             try:
                 child.customContextMenuRequested.disconnect()
-            except TypeError:
+            except TypeError:  # already disconnected
                 pass
             child.setContextMenuPolicy(Qt.ContextMenuPolicy.DefaultContextMenu)
         if hasattr(widget, "stage_draws_art"):
@@ -416,7 +416,7 @@ class Hosted(QObject):
     def _rewire(action, slot) -> None:
         try:
             action.triggered.disconnect()
-        except TypeError:
+        except TypeError:  # nothing connected yet
             pass
         action.triggered.connect(lambda _checked=False: slot())
 

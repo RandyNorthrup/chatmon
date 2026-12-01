@@ -108,7 +108,7 @@ def sysfs_battery(base: Path = POWER_SUPPLY) -> tuple[float, bool] | None:
             try:
                 held = (unit, float((bat / f"{unit}_now").read_text()), float((bat / f"{unit}_full").read_text()))
                 break
-            except (OSError, ValueError):
+            except (OSError, ValueError):  # not every battery exposes energy or charge readings
                 pass
         found.append((percent, held))
     if not found:

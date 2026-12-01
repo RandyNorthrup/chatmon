@@ -153,7 +153,7 @@ def set_enabled(on: bool) -> None:
             else:
                 try:
                     winreg.DeleteValue(key, _NAME)
-                except OSError:
+                except OSError:  # already absent, or the Run key couldn't be edited
                     pass
         return
     if _login_item() is not None:  # Chatmon.app on macOS 13 or later

@@ -206,7 +206,7 @@ def _iscc() -> str:
     for base, sub in (("LOCALAPPDATA", "Programs"), ("ProgramFiles(x86)", ""), ("ProgramFiles", "")):
         if os.environ.get(base) and (candidate := Path(os.environ[base], sub, "Inno Setup 6", "ISCC.exe")).exists():
             return str(candidate)
-    sys.exit("Inno Setup 6 isn't installed (or set ISCC to its ISCC.exe).")
+    raise SystemExit("Inno Setup 6 isn't installed (or set ISCC to its ISCC.exe).")
 
 
 # -- macOS

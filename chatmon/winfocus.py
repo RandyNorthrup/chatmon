@@ -10,12 +10,14 @@ own asks, never the screen's, and `active` is its latest answer."""
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import logging
 import sys
 import threading
-from ctypes import wintypes
 
 from . import winrt
+
+wintypes = ctypes.wintypes
 
 logger = logging.getLogger(__name__)
 

@@ -156,7 +156,9 @@ class _Windows(QAbstractNativeEventFilter):
 
     def __init__(self, pressed: Callable[[], None]):
         super().__init__()
-        from ctypes import wintypes
+        import ctypes.wintypes
+
+        wintypes = ctypes.wintypes
 
         user32 = _WinDLL("user32", use_last_error=True)
         user32.CreateWindowExW.restype = wintypes.HWND
@@ -447,9 +449,14 @@ def backend_kind(platform: str = sys.platform, env: Mapping[str, str] | None = N
 class _Backend(Protocol):
     """What each platform's way of claiming a shortcut does."""
 
-    def grab(self, combo: Combo) -> str | None: ...
-    def release(self) -> None: ...
-    def close(self) -> None: ...
+    def grab(self, combo: Combo) -> str | None:
+        pass
+
+    def release(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
 
 
 class Hotkey(QObject):

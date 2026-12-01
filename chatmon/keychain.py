@@ -146,7 +146,9 @@ class _Windows:
 
     def __init__(self):
         import ctypes
-        from ctypes import wintypes
+        import ctypes.wintypes
+
+        wintypes = ctypes.wintypes
 
         class FileTime(ctypes.Structure):
             _fields_ = [("low", wintypes.DWORD), ("high", wintypes.DWORD)]

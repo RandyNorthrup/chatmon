@@ -140,7 +140,9 @@ def elevated() -> bool:
     if sys.platform != "win32":
         return os.geteuid() == 0
     import ctypes
-    from ctypes import wintypes
+    import ctypes.wintypes
+
+    wintypes = ctypes.wintypes
 
     token_query, token_elevation = 0x0008, 20  # TOKEN_QUERY; TokenElevation, a TOKEN_INFORMATION_CLASS
     advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)

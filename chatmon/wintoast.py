@@ -468,7 +468,7 @@ class Toaster(QObject):
         for remove, token, _delegate in shown.handlers:
             try:
                 winrt.method(shown.toast, remove, winrt.EventToken)(shown.toast, token)
-            except OSError:
+            except OSError:  # the toast's COM object already went away
                 pass
         winrt.release(shown.toast)
 

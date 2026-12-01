@@ -12,9 +12,11 @@ https://learn.microsoft.com/en-us/windows/win32/winauto/event-constants"""
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import logging
 import sys
-from ctypes import wintypes
+
+wintypes = ctypes.wintypes
 
 logger = logging.getLogger(__name__)
 

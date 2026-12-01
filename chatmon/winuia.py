@@ -19,17 +19,19 @@ Imported on Windows alone.
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import logging
 import os
 import sys
 import time
 import uuid
-from ctypes import wintypes
 
 from PyQt6.QtCore import QAbstractNativeEventFilter, QCoreApplication, Qt
 from PyQt6.QtGui import QGuiApplication
 
 from .i18n import N_, _
+
+wintypes = ctypes.wintypes
 
 logger = logging.getLogger(__name__)
 
@@ -192,20 +194,25 @@ _announcer: Announcer | None = None
 _unavailable = False
 
 
+def _mark_unavailable() -> None:
+    global _unavailable
+    _unavailable = True
+
+
 def prepare() -> bool:
     """Make the announcer's window now, so it's ready by the time something is to be said (a screen reader was
     found). False if UI Automation notifications can't be had here: Qt's offscreen platform (no real windows), or
     a Windows before 1709."""
-    global _announcer, _unavailable
+    global _announcer
     if _announcer is None and not _unavailable:
         if QGuiApplication.platformName() != "windows":
-            _unavailable = True
+            _mark_unavailable()
         else:
             try:
                 _announcer = Announcer()
             except (AttributeError, OSError) as exc:
                 logger.debug("UI Automation's notifications can't be had: %s", exc)
-                _unavailable = True
+                _mark_unavailable()
     return _announcer is not None
 
 

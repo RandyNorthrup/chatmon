@@ -17,12 +17,14 @@ https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-settingchange"""
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import uuid
 from collections.abc import Callable
-from ctypes import wintypes
 
 from PyQt6.QtCore import QAbstractNativeEventFilter, QCoreApplication, QTimer
 from PyQt6.QtGui import QWindow
+
+wintypes = ctypes.wintypes
 
 WM_WTSSESSION_CHANGE = 0x02B1
 WTS_CONSOLE_CONNECT, WTS_CONSOLE_DISCONNECT, WTS_REMOTE_CONNECT, WTS_REMOTE_DISCONNECT = 0x1, 0x2, 0x3, 0x4

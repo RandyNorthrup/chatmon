@@ -15,10 +15,12 @@ Only ctypes and the Windows API; imported on Windows alone."""
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import sys
 import time
-from ctypes import wintypes
 from typing import Any
+
+wintypes = ctypes.wintypes
 
 # What `deliver` found at the pipe's name, in events.py's words.
 SENT, ABSENT, FOREIGN = "sent", "absent", "foreign"

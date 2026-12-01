@@ -96,7 +96,9 @@ def _listening_pids(port: int) -> set[int] | None:
     if sys.platform != "win32":  # asked on Windows alone (mine)
         return None
     import ctypes
-    from ctypes import wintypes
+    import ctypes.wintypes
+
+    wintypes = ctypes.wintypes
 
     class Row4(ctypes.Structure):  # MIB_TCPROW_OWNER_PID
         _fields_ = [("state", wintypes.DWORD), ("local_addr", wintypes.DWORD), ("local_port", wintypes.DWORD),
@@ -138,7 +140,9 @@ def _runs_as_me(pid: int) -> bool:
     if sys.platform != "win32":  # asked on Windows alone (mine)
         return False
     import ctypes
-    from ctypes import wintypes
+    import ctypes.wintypes
+
+    wintypes = ctypes.wintypes
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -161,7 +165,9 @@ def _user_sid(process: int) -> str | None:
     if sys.platform != "win32":  # asked on Windows alone (mine)
         return None
     import ctypes
-    from ctypes import wintypes
+    import ctypes.wintypes
+
+    wintypes = ctypes.wintypes
 
     advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)

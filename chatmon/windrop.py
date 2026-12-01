@@ -17,18 +17,20 @@ https://learn.microsoft.com/en-us/windows/win32/shell/clipboard
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import logging
 import struct
 import sys
 import uuid
 from collections.abc import Callable
-from ctypes import POINTER, byref, c_void_p, wintypes
 
 from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QImage
 
 from . import winfiles
 from .attachments import MAX_FILE
+
+POINTER, byref, c_void_p, wintypes = ctypes.POINTER, ctypes.byref, ctypes.c_void_p, ctypes.wintypes
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +144,7 @@ class DataObject:
     def _stream(stream: int, limit: int) -> bytes:
         try:  # from the start: a stream handed over may not be there (it can fail: some can't seek)
             _method(stream, STREAM_SEEK, ctypes.c_int64, wintypes.DWORD, c_void_p)(stream, 0, STREAM_SEEK_SET, None)
-        except OSError:
+        except OSError:  # some dragged streams can't seek; read from the current position
             pass
         read = _method(stream, STREAM_READ, c_void_p, wintypes.ULONG, POINTER(wintypes.ULONG))
         chunks, total, buffer, got = [], 0, ctypes.create_string_buffer(CHUNK), wintypes.ULONG()
